@@ -1,0 +1,22 @@
+{
+  "servers": {
+    "riak": {
+      "type": "stdio",
+      "command": "__RIAK_CLI_SCRIPT__",
+      "args": [
+        "--host",
+        "__RIAK_HOST__",
+        "--port",
+        "__RIAK_PORT__",
+        "--tls",
+        "--ca-cert",
+        "__CA_CERT_PATH__",
+        "--username",
+        "__RIAK_USERNAME__",
+        "--password",
+        "__RIAK_PASSWORD__",
+        "--mcp"
+      ]
+    }
+  }
+}
