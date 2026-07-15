@@ -39,6 +39,7 @@ val riakClientOpenRiakRepository = project.findProperty("riak.client.openriak.re
     ?: "https://github.com/OpenRiak/riak-java-client.git"
 val riakClientOpenRiakRef = project.findProperty("riak.client.openriak.ref") as String? ?: "main"
 val riakClientOpenRiakPath = project.findProperty("riak.client.openriak.path") as String? ?: "../riak-java-client"
+val riakClientNettyVersion = project.findProperty("riak.client.netty.version") as String? ?: "4.2.16.Final"
 
 // Clone and build the source-based OpenRiak client if it is not already present.
 val downloadRiakClient by tasks.registering {
@@ -150,11 +151,12 @@ dependencies {
     implementation("org.slf4j:slf4j-api:1.7.36")
     implementation("com.fasterxml.jackson.core:jackson-databind:2.17.2")
     implementation("com.fasterxml.jackson.datatype:jackson-datatype-joda:2.17.2")
-    implementation("io.netty:netty-all:4.1.113.Final")
-    implementation("io.netty:netty-codec:4.1.113.Final")
-    implementation("io.netty:netty-transport:4.1.113.Final")
-    implementation("io.netty:netty-buffer:4.1.113.Final")
-    implementation("io.netty:netty-common:4.1.113.Final")
+    implementation(platform("io.netty:netty-bom:$riakClientNettyVersion"))
+    implementation("io.netty:netty-all")
+    implementation("io.netty:netty-codec")
+    implementation("io.netty:netty-transport")
+    implementation("io.netty:netty-buffer")
+    implementation("io.netty:netty-common")
     implementation("com.google.protobuf:protobuf-java:3.25.4")
     implementation("org.erlang.otp:jinterface:1.6.1")
     implementation("commons-codec:commons-codec:1.17.1")
