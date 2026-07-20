@@ -460,11 +460,11 @@ public class CustomTLSConnection {
         }
     }
 
-    public void executeCustomListKeys(String bucket) throws Exception {
+    public void executeCustomListKeys(String bucket, int keysLimit) throws Exception {
         System.out.println("Listing keys in bucket '" + bucket + "'...");
         
         // Create LIST_KEYS request message
-        byte[] listKeysMessage = createListKeysMessage(bucket);
+        byte[] listKeysMessage = createListKeysMessage(bucket, keysLimit);
                     // Send message via custom TLS connection
             byte[] response = sendMessage(listKeysMessage);
         
@@ -563,24 +563,29 @@ public class CustomTLSConnection {
     /**
      * Create a LIST_KEYS request message
      */
-    private byte[] createListKeysMessage(String bucket) {
+    private byte[] createListKeysMessage(String bucket, int keysLimit) {
         // Riak protocol: 4-byte length + 1-byte message code + protobuf payload
         byte messageCode = (byte)17; // MSG_ListKeysReq = 17
         
         try {
-            // Create protobuf message (simplified)
             byte[] bucketBytes = bucket.getBytes("UTF-8");
             
-            // Simple protobuf-like encoding
-            byte[] payload = new byte[bucketBytes.length + 2];
-            int pos = 0;
+            java.io.ByteArrayOutputStream payload = new java.io.ByteArrayOutputStream();
             
-            // Write bucket (field 1, wire type 2)
-            payload[pos++] = (byte) (1 << 3 | 2);
-            payload[pos++] = (byte) bucketBytes.length;
-            System.arraycopy(bucketBytes, 0, payload, pos, bucketBytes.length);
+            // Write bucket (field 1, wire type 2 = length-delimited)
+            payload.write((1 << 3) | 2);
+            writeVarint(payload, bucketBytes.length);
+            payload.write(bucketBytes);
             
-            int totalLength = 1 + payload.length; // message code + payload
+            // Write keys_limit (field 4, wire type 0 = varint) when limited.
+            // 0 or negative means unlimited, so the field is omitted.
+            if (keysLimit > 0) {
+                payload.write((4 << 3) | 0);
+                writeVarint(payload, keysLimit);
+            }
+            
+            byte[] payloadBytes = payload.toByteArray();
+            int totalLength = 1 + payloadBytes.length; // message code + payload
             byte[] message = new byte[4 + totalLength];
             
             // Write length (big-endian)
@@ -593,12 +598,24 @@ public class CustomTLSConnection {
             message[4] = messageCode;
             
             // Write payload
-            System.arraycopy(payload, 0, message, 5, payload.length);
+            System.arraycopy(payloadBytes, 0, message, 5, payloadBytes.length);
             
             return message;
         } catch (Exception e) {
             throw new RuntimeException("Failed to create list keys message: " + e.getMessage());
         }
+    }
+    
+    /**
+     * Write an unsigned varint (protobuf base-128) to the given stream.
+     */
+    private void writeVarint(java.io.ByteArrayOutputStream out, int value) {
+        int v = value;
+        while ((v & ~0x7F) != 0) {
+            out.write((v & 0x7F) | 0x80);
+            v >>>= 7;
+        }
+        out.write(v & 0x7F);
     }
     
     /**

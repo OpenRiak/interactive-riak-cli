@@ -696,9 +696,18 @@ public class InteractiveRiakCLI {
                         break;
                     case "list-keys":
                         if (parts.length >= 2) {
-                            executeListKeys(parts[1]);
+                            int keysLimit = 0;
+                            if (parts.length >= 3) {
+                                try {
+                                    keysLimit = Integer.parseInt(parts[2]);
+                                } catch (NumberFormatException e) {
+                                    System.out.println("Usage: list-keys <bucket> [limit]");
+                                    break;
+                                }
+                            }
+                            executeListKeys(parts[1], keysLimit);
                         } else {
-                            System.out.println("Usage: list-keys <bucket>");
+                            System.out.println("Usage: list-keys <bucket> [limit]");
                         }
                         break;
                     default:
@@ -720,7 +729,7 @@ public class InteractiveRiakCLI {
         System.out.println("  put <bucket> <key> <value>   - Store a value in Riak");
         System.out.println("  delete <bucket> <key>        - Delete a value from Riak");
         System.out.println("  list-buckets                 - List all buckets");
-        System.out.println("  list-keys <bucket>           - List all keys in a bucket");
+        System.out.println("  list-keys <bucket> [limit]   - List keys in a bucket (optional max count)");
         System.out.println("  help                         - Show this help message");
         System.out.println("  quit                         - Exit the CLI");
     }
@@ -862,7 +871,7 @@ public class InteractiveRiakCLI {
         }
     }
     
-    private void executeListKeys(String bucket) throws Exception {
+    private void executeListKeys(String bucket, int keysLimit) throws Exception {
         if (!connected) {
             System.out.println("Not connected to Riak");
             return;
@@ -870,13 +879,13 @@ public class InteractiveRiakCLI {
         
         if (useTLS && USE_CUSTOM_TLS) {
             // Use custom TLS implementation
-            customTLS.executeCustomListKeys(bucket);
+            customTLS.executeCustomListKeys(bucket, keysLimit);
         } else {
             if (operationsService == null) {
                 throw new IllegalStateException("Riak operations service is not initialized");
             }
             System.out.println("Listing keys in bucket '" + bucket + "'...");
-            RiakOperationResult result = operationsService.listKeys(bucket);
+            RiakOperationResult result = operationsService.listKeys(bucket, keysLimit);
             @SuppressWarnings("unchecked")
             List<String> keys = (List<String>) result.getData().getOrDefault("keys", List.of());
             System.out.println("Keys:");

@@ -209,10 +209,17 @@ public class RiakOperationsService {
     }
 
     public RiakOperationResult listKeys(String bucket) throws Exception {
+        return listKeys(bucket, 0);
+    }
+
+    public RiakOperationResult listKeys(String bucket, int keysLimit) throws Exception {
         Namespace ns = new Namespace(defaultBucketType, bucket);
-        ListKeys.Builder listKeysBuilder = new ListKeys.Builder(ns).withTimeout(5000);
-        boolean allowListingConfigured = invokeNoArgIfPresent(listKeysBuilder, "withAllowListing");
-        ListKeys lk = listKeysBuilder.build();
+        ListKeys.Builder lkBuilder = new ListKeys.Builder(ns).withTimeout(5000);
+        boolean allowListingConfigured = invokeNoArgIfPresent(lkBuilder, "withAllowListing");
+        if (keysLimit > 0) {
+            lkBuilder.withKeysLimit(keysLimit);
+        }
+        ListKeys lk = lkBuilder.build();
         ListKeys.Response response;
         try {
             response = client.execute(lk);
